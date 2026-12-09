@@ -1,5 +1,7 @@
 # 🎾 Roland Garros 2026 — Championship Predictor
 
+[![tests](https://github.com/AEGDDI/tennis_analysis/actions/workflows/tests.yml/badge.svg)](https://github.com/AEGDDI/tennis_analysis/actions/workflows/tests.yml)
+
 A Monte Carlo simulation system that estimates Roland Garros 2026 championship odds using 25 years of ATP data, XGBoost, and live player-state tracking.
 
 ## What it does
@@ -106,3 +108,28 @@ tennis_analysis/
 ## Requirements
 
 Python 3.10+ · pandas · numpy · xgboost · scikit-learn · streamlit · plotly · joblib
+
+---
+
+## Testing
+
+The test suite runs offline in a few seconds, on small hand-built match tables and stub predictors, so it needs no downloaded data or trained model.
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+What is covered:
+
+| Area | Checks |
+|------|--------|
+| Elo (`src/features/elo.py`) | win probabilities, zero-sum updates, ratings recorded *before* each match, separate surface ratings |
+| Features (`src/features/`) | head-to-head, recent form and surface win rates use only earlier matches (no look-ahead); window limits |
+| Data cleaning (`src/data/process.py`) | date parsing, chronological order, retirement and walkover flags, missing-value fills |
+| Modelling table (`src/features/builder.py`) | symmetrised rows have opposite targets and opposite feature differences |
+| Draw (`src/rg/draw.py`) | every player placed once, seeds in their reserved sections, reproducible with a seed |
+| Simulator (`src/rg/simulator.py`) | a certain favourite always wins, round probabilities never increase and sum to 128 / 2ʳ, reproducible with a seed |
+| Evaluation (`src/models/train.py`) | log-loss and Brier score on known inputs |
+
+Tests run automatically on every push and pull request via GitHub Actions (Python 3.11 and 3.12).
