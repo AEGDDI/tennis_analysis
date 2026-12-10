@@ -114,8 +114,8 @@ with st.sidebar:
     st.markdown("tennis-data.co.uk")
     st.markdown("---")
     st.markdown("**Model**")
-    st.markdown("XGBoost · Val acc 66%")
-    st.markdown("Train: 2000–2022  ·  Val: 2023–2025")
+    st.markdown("XGBoost · Val acc 67%")
+    st.markdown("Train: 2000–2025  ·  Val: Jan–Apr 2026")
 
 # ── Page header (always white text on green/red gradient — fine in both modes) ─
 st.markdown(f"""

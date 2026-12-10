@@ -6,9 +6,9 @@ A Monte Carlo simulation system that estimates Roland Garros 2026 championship o
 
 ## What it does
 
-1. Downloads ~74,000 ATP matches (2000–2026) from JeffSackmann and tennis-data.co.uk
+1. Uses ~76,000 ATP matches (2000 to April 2026) from JeffSackmann and tennis-data.co.uk
 2. Engineers player features: Elo ratings (overall + clay), head-to-head records, surface win rates, recent form
-3. Trains an XGBoost binary classifier on 2000–2022 data (val accuracy ~66% on 2023–2025)
+3. Trains an XGBoost binary classifier on 2000–2025 matches (67.2% accuracy on January–April 2026 matches it never saw)
 4. Runs 20,000 Monte Carlo bracket simulations to estimate round-by-round survival probabilities
 5. Surfaces everything in an interactive Streamlit dashboard
 
@@ -63,8 +63,10 @@ XGBoost binary classifier trained on symmetrised match data (each match appears 
 
 | Split | Period | Rows | Accuracy | Log-loss |
 |-------|--------|------|----------|----------|
-| Train | 2000–2022 | ~120k | — | — |
-| Val | 2023–2025 | ~30k | ~66% | ~0.63 |
+| Train | 2000–2025 | 150,196 | 68.6% | 0.580 |
+| Validation | January–April 2026 | 2,274 | 67.2% | 0.597 |
+
+Rows are symmetrised, so each match counts twice (the validation set is 1,137 matches). Validation Brier score: 0.206.
 
 ---
 
@@ -100,8 +102,10 @@ tennis_analysis/
 
 ## Data sources
 
-- [JeffSackmann/tennis_atp](https://github.com/JeffSackmann/tennis_atp) — ATP match results 2000–2025 (open licence)
+- JeffSackmann/tennis_atp — ATP match results 2000–2026 (open licence). The repository was taken offline in 2026, so `1_fetch_data.py` can no longer download it; the data used here was downloaded in May 2026.
 - [tennis-data.co.uk](http://www.tennis-data.co.uk/) — 2026 clay season supplement
+
+**Status:** this is a finished project for Roland Garros 2026. The model and the simulation reflect the official draw announced on 21 May 2026.
 
 ---
 
