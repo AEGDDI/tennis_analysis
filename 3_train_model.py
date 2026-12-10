@@ -1,5 +1,5 @@
 # 3_train_model.py
-# Trains the XGBoost model on 2000-2022 data, evaluates on 2023-2025,
+# Trains the XGBoost model on 2000-2025 data, evaluates on 2026 (January-April),
 # and builds a PlayerStateTracker with live player states.
 # Output: models/xgb_atp.joblib, data/processed/player_states.pkl
 
@@ -13,8 +13,8 @@ from src.features.builder import build_features, symmetrize, MODEL_FEATURES
 from src.models.train import train_model, evaluate
 from src.models.predict import PlayerStateTracker
 
-TRAIN_CUTOFF = 2022
-VAL_START    = 2023
+TRAIN_CUTOFF = 2025
+VAL_START    = 2026
 COMBINED_PATH = "data/raw/matches_combined.pkl"
 FEATURES_CACHE = "data/processed/features.pkl"
 

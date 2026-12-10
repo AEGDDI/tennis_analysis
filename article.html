@@ -760,9 +760,9 @@
 
   <h3>Train / Validation Split</h3>
   <p>
-    We train on 2000–2021 and validate on 2022–2024. This is a <strong>temporal split</strong>,
-    not a random split. Random splits would leak future information: a match from 2023 in the
-    training set would have Elo values that already absorbed 2023 results.
+    We train on 2000–2025 and validate on the 2026 season up to April. This is a <strong>temporal split</strong>,
+    not a random split. Random splits would leak future information: a match from 2026 in the
+    training set would have Elo values that already absorbed 2026 results.
   </p>
 
   <h3>XGBoost Model</h3>
@@ -774,13 +774,13 @@
 
   <pre><code>python 3_train_model.py
 
-# Train: 127,188 rows  (2000–2021)
-# Val  :  17,958 rows  (2022–2024)
+# Train: 150,196 rows  (2000–2025)
+# Val  :   2,274 rows  (2026, January–April)
 #
 # Train accuracy : 0.686
-# Val   accuracy : 0.658   ← generalises well
-# Val   log-loss : 0.608
-# Val   Brier    : 0.211   ← well-calibrated probabilities</code></pre>
+# Val   accuracy : 0.672   ← generalises well
+# Val   log-loss : 0.597
+# Val   Brier    : 0.206   ← well-calibrated probabilities</code></pre>
 
   <h3>Live Player State</h3>
   <p>
@@ -809,14 +809,27 @@
 
   <h3>Selecting the Field</h3>
   <p>
-    We take the top 128 active ATP players by current ranking. These are the tournament entrants.
+    The 32 official ATP seeds are pinned first, in the exact order confirmed by Roland Garros
+    on 21 May 2026 — Sinner (1), Zverev (2), Djokovic (3) … Michelsen (32).
+    Carlos Alcaraz, the two-time defending champion, is absent following a wrist injury.
+    The remaining 96 slots are filled by the highest-ranked active players not already seeded,
+    sorted by current ATP ranking.
   </p>
 
-  <h3>Clay Strength Scoring</h3>
+  <div class="design-choice">
+    <strong>Design Choice — Official Seeds, Not Clay Ratings</strong>
+    Earlier iterations of this pipeline used a computed clay-strength score to determine the
+    seeding order. For the live 2026 tournament we now use the ATP's official seedings directly.
+    This matters: ATP seedings for clay Slams are based on a modified ranking that weights clay
+    results more heavily than the standard ranking, so they differ from a naive ATP-rank ordering.
+    The clay strength score is still computed, but only for the display columns in the app.
+  </div>
+
+  <h3>Clay Strength Scoring (for display)</h3>
   <p>
-    Before building the draw, we rank all 128 players by a composite <em>clay strength score</em>.
-    This is analogous to attack and defense parameters in Poisson football models — a single
-    number that summarises how dangerous a player is on clay heading into the tournament.
+    Each player's composite clay-strength score is still computed and shown in the Streamlit
+    dashboard alongside their draw position. It is analogous to attack and defence parameters
+    in Poisson football models — a single interpretable number summarising clay danger.
   </p>
 
   <div class="equation">
@@ -826,14 +839,6 @@
     0.30 × Clay Win Rate — 12 months (z-score)
     &nbsp;+&nbsp;
     0.25 × Overall Form — last 20 matches (z-score)
-  </div>
-
-  <div class="design-choice">
-    <strong>Design Choice</strong>
-    Clay Elo gets the highest weight (45%) because it is the most stable signal over thousands
-    of matches. Recent win rate (30%) captures current form on the surface. Overall form (25%)
-    ensures a player on a hot streak is not penalised for playing on hard courts in the build-up.
-    All three components are z-score normalised so they are on the same scale before combining.
   </div>
 
   <h3>Draw Construction</h3>
@@ -882,8 +887,7 @@
   </p>
 
   <p style="font-size:0.88rem; color:#666; font-style:italic; margin-bottom:8px;">
-    Illustrative output — Alcaraz excluded (injury withdrawal). Figures update automatically
-    when the pipeline is re-run.
+    Live output — official RG 2026 draw, 20,000 simulations. Alcaraz excluded (wrist injury withdrawal).
   </p>
   <div class="table-wrap">
     <table class="results-table">
@@ -903,93 +907,93 @@
       <tbody>
         <tr>
           <td>Sinner J.</td><td>1</td>
-          <td>98%</td><td>89%</td><td>75%</td>
-          <td class="mid">57%</td><td class="mid">39%</td><td class="high">27%</td>
-          <td class="prob high">18%</td>
+          <td>97%</td><td>90%</td><td>84%</td>
+          <td class="high">79%</td><td class="high">75%</td><td class="high">64%</td>
+          <td class="prob high">57.4%</td>
+        </tr>
+        <tr>
+          <td>Djokovic N.</td><td>3</td>
+          <td>91%</td><td>80%</td><td>67%</td>
+          <td class="mid">52%</td><td>33%</td><td>12%</td>
+          <td class="prob mid">7.5%</td>
         </tr>
         <tr>
           <td>Zverev A.</td><td>2</td>
-          <td>97%</td><td>82%</td><td>66%</td>
-          <td class="mid">47%</td><td class="mid">29%</td><td class="mid">18%</td>
-          <td class="prob mid">11%</td>
+          <td>59%</td><td>55%</td><td>45%</td>
+          <td>37%</td><td>28%</td><td class="mid">21%</td>
+          <td class="prob mid">7.4%</td>
         </tr>
         <tr>
-          <td>Ruud C.</td><td>3</td>
-          <td>96%</td><td>78%</td><td>61%</td>
-          <td>42%</td><td class="mid">25%</td><td>14%</td>
-          <td class="prob">8%</td>
+          <td>Fils A.</td><td>26</td>
+          <td>86%</td><td>68%</td><td>49%</td>
+          <td>34%</td><td>21%</td><td>6%</td>
+          <td class="prob">3.8%</td>
         </tr>
         <tr>
-          <td>Tsitsipas S.</td><td>4</td>
-          <td>95%</td><td>74%</td><td>56%</td>
-          <td>37%</td><td>20%</td><td>11%</td>
-          <td class="prob">6%</td>
+          <td>Musetti L.</td><td>—</td>
+          <td>41%</td><td>37%</td><td>29%</td>
+          <td>21%</td><td>15%</td><td>10%</td>
+          <td class="prob">2.8%</td>
         </tr>
         <tr>
-          <td>Rune H.</td><td>5</td>
-          <td>94%</td><td>70%</td><td>52%</td>
-          <td>32%</td><td>17%</td><td>8%</td>
-          <td class="prob">4%</td>
+          <td>Auger-Aliassime F.</td><td>4</td>
+          <td>91%</td><td>76%</td><td>55%</td>
+          <td>38%</td><td>23%</td><td>11%</td>
+          <td class="prob">2.5%</td>
         </tr>
         <tr>
-          <td>Djokovic N.</td><td>6</td>
-          <td>93%</td><td>67%</td><td>48%</td>
-          <td>29%</td><td>15%</td><td>7%</td>
-          <td class="prob">3%</td>
+          <td>Ruud C.</td><td>10</td>
+          <td>77%</td><td>57%</td><td>45%</td>
+          <td>29%</td><td>19%</td><td>10%</td>
+          <td class="prob">2.2%</td>
         </tr>
         <tr>
-          <td>De Minaur A.</td><td>7</td>
-          <td>93%</td><td>66%</td><td>47%</td>
-          <td>28%</td><td>14%</td><td>6%</td>
-          <td class="prob">3%</td>
+          <td>Shelton B.</td><td>5</td>
+          <td>89%</td><td>70%</td><td>50%</td>
+          <td>31%</td><td>19%</td><td>9%</td>
+          <td class="prob">2.1%</td>
         </tr>
         <tr>
-          <td>Hurkacz H.</td><td>8</td>
-          <td>92%</td><td>64%</td><td>45%</td>
-          <td>26%</td><td>12%</td><td>5%</td>
-          <td class="prob">2%</td>
+          <td>Paul T.</td><td>16</td>
+          <td>81%</td><td>66%</td><td>48%</td>
+          <td>22%</td><td>11%</td><td>2%</td>
+          <td class="prob">1.1%</td>
         </tr>
         <tr>
-          <td>Fritz T.</td><td>9</td>
-          <td>92%</td><td>63%</td><td>44%</td>
-          <td>25%</td><td>11%</td><td>5%</td>
-          <td class="prob">2%</td>
+          <td>Medvedev D.</td><td>8</td>
+          <td>77%</td><td>63%</td><td>41%</td>
+          <td>20%</td><td>9%</td><td>2%</td>
+          <td class="prob">1.0%</td>
         </tr>
         <tr>
-          <td>Rublev A.</td><td>10</td>
-          <td>91%</td><td>62%</td><td>43%</td>
-          <td>24%</td><td>11%</td><td>5%</td>
-          <td class="prob">2%</td>
+          <td>Lehecka J.</td><td>11</td>
+          <td>77%</td><td>46%</td><td>34%</td>
+          <td>20%</td><td>9%</td><td>5%</td>
+          <td class="prob">1.0%</td>
         </tr>
         <tr>
-          <td>Cerundolo F.</td><td>11</td>
-          <td>90%</td><td>60%</td><td>41%</td>
-          <td>22%</td><td>10%</td><td>4%</td>
-          <td class="prob">2%</td>
+          <td>Fonseca J.</td><td>31</td>
+          <td>77%</td><td>61%</td><td>43%</td>
+          <td>17%</td><td>9%</td><td>5%</td>
+          <td class="prob">1.0%</td>
         </tr>
         <tr>
-          <td>Auger-Aliassime F.</td><td>12</td>
-          <td>90%</td><td>59%</td><td>40%</td>
-          <td>21%</td><td>9%</td><td>4%</td>
-          <td class="prob">2%</td>
+          <td>Cobolli F.</td><td>14</td>
+          <td>90%</td><td>69%</td><td>31%</td>
+          <td>18%</td><td>9%</td><td>2%</td>
+          <td class="prob">0.9%</td>
         </tr>
         <tr>
-          <td>Paul T.</td><td>13</td>
-          <td>89%</td><td>57%</td><td>38%</td>
-          <td>19%</td><td>8%</td><td>3%</td>
-          <td class="prob">1%</td>
+          <td>Fritz T.</td><td>7</td>
+          <td>81%</td><td>57%</td><td>38%</td>
+          <td>22%</td><td>9%</td><td>5%</td>
+          <td class="prob">0.9%</td>
         </tr>
         <tr>
-          <td>Dimitrov G.</td><td>14</td>
-          <td>89%</td><td>56%</td><td>37%</td>
-          <td>19%</td><td>8%</td><td>3%</td>
-          <td class="prob">1%</td>
-        </tr>
-        <tr>
-          <td>Mensik J.</td><td>15</td>
-          <td>88%</td><td>55%</td><td>36%</td>
-          <td>18%</td><td>7%</td><td>3%</td>
-          <td class="prob">1%</td>
+          <td>De Minaur A.</td><td>6</td>
+          <td>57%</td><td>47%</td><td>34%</td>
+          <td>22%</td><td>4%</td><td>2%</td>
+          <td class="prob">0.8%</td>
         </tr>
       </tbody>
     </table>
@@ -1026,10 +1030,12 @@
     </li>
     <li>
       <div>
-        <strong>2024 data cutoff.</strong><br />
-        Training data ends at the 2024 season. To refresh the model, re-run
-        <code>1_fetch_data.py</code> once the 2025 CSV is available in the JeffSackmann
-        repository, then re-run the full pipeline.
+        <strong>Training data ends at 2024; 2025–26 clay results supplement player state only.</strong><br />
+        The XGBoost model was trained on matches through 2024. Results from the 2025 season and
+        the 2026 clay build-up (Monte-Carlo, Madrid, Rome) are loaded from JeffSackmann's
+        repository and tennis-data.co.uk to keep player Elo, form, and win-rate current —
+        but the model weights themselves have not been retrained. To retrain, re-run
+        <code>1_fetch_data.py</code> then <code>3_train_model.py</code>.
       </div>
     </li>
   </ul>
@@ -1049,13 +1055,13 @@
     <span class="arrow">→</span> <span class="output">data/processed/features.pkl</span><br />
     <br />
     <span class="script">3_train_model.py</span><br />
-    <span class="arrow">&nbsp;&nbsp;├─</span> XGBoost (65.8% val accuracy)
+    <span class="arrow">&nbsp;&nbsp;├─</span> XGBoost (67.2% val accuracy)
     <span class="arrow">→</span> <span class="output">models/xgb_atp.joblib</span><br />
     <span class="arrow">&nbsp;&nbsp;└─</span> Live player states (2,640 players)
     <span class="arrow">→</span> <span class="output">data/processed/player_states.pkl</span><br />
     <br />
     <span class="script">4_simulate_rg2026.py</span><br />
-    <span class="arrow">&nbsp;&nbsp;└─</span> Clay ratings + draw + 20,000 Monte Carlo sims
+    <span class="arrow">&nbsp;&nbsp;└─</span> Official seeds + draw + 20,000 Monte Carlo sims
     <span class="arrow">→</span> <span class="output">data/rg2026_results.pkl</span><br />
     <br />
     <span class="script">app.py</span> <span class="comment"># Step 5 — coming next</span><br />
@@ -1522,13 +1528,13 @@
       symmetrised data. XGBoost is an algorithm that builds hundreds of simple decision trees
       in sequence — each one learning from the mistakes of the previous ones — and combines
       them into a single, highly accurate predictor. The model is trained only on matches from
-      2000–2022 (the training period) and then tested on 2023–present data it has never seen,
+      2000–2025 (the training period) and then tested on 2026 data it has never seen,
       to verify it generalises to new matches. The trained model is saved to disk and reused
       every time a match probability needs to be calculated.
     </p>
     <div class="fn-io">
       <div><span class="io-label in">In</span>
-        The symmetrised training data (years 2000–2022 only)
+        The symmetrised training data (years 2000–2025 only)
       </div>
       <div><span class="io-label out">Out</span>
         A trained model file saved to <code>models/xgb_atp.joblib</code>
